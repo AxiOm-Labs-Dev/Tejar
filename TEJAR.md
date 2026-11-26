@@ -3,7 +3,7 @@
 Fork of [Telegram for Android](https://github.com/DrKLO/Telegram) with an integrated VPN/proxy
 module (`vpn-core`) powered by [sing-box](https://github.com/SagerNet/sing-box).
 
-**Current release:** [v1.6.0](https://github.com/AxiOm-Labs-Inc/Tejar/releases/latest) — Telegram 13.0.3 base, sing-box core plus a bundled Xray core, subscriptions in any common format.
+**Current release:** [v1.6.0](https://github.com/AxiOm-Labs-Dev/Tejar/releases/latest) — Telegram 13.0.3 base, sing-box core plus a bundled Xray core, subscriptions in any common format.
 
 ## Features
 

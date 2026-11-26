@@ -5,7 +5,7 @@ endorsed by Telegram FZ-LLC, SagerNet or Project X.
 
 The combined application is distributed under the **GNU General Public License v3**
 ([LICENSE](LICENSE)). Source for every release is published as a git tag in
-<https://github.com/AxiOm-Labs-Inc/Tejar>.
+<https://github.com/AxiOm-Labs-Dev/Tejar>.
 
 ## Components
 

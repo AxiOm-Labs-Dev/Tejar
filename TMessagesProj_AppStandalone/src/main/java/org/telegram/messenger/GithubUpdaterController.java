@@ -20,7 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Checks AxiOm-Labs-Inc/Tejar GitHub Releases for a newer build and downloads it.
+ * Checks AxiOm-Labs-Dev/Tejar GitHub Releases for a newer build and downloads it.
  * Modeled on BetaUpdaterController (HockeyApp flavor), reusing the same BetaUpdate
  * model and UpdateAppAlertDialog/UpdateLayout UI — only the update source differs.
  *
@@ -31,9 +31,9 @@ import java.util.regex.Pattern;
  */
 public class GithubUpdaterController {
 
-    private static final String RELEASES_URL = "https://api.github.com/repos/AxiOm-Labs-Inc/Tejar/releases/latest";
+    private static final String RELEASES_URL = "https://api.github.com/repos/AxiOm-Labs-Dev/Tejar/releases/latest";
     // Beta channel: /releases/latest skips pre-releases, so the list is scanned instead.
-    private static final String RELEASES_LIST_URL = "https://api.github.com/repos/AxiOm-Labs-Inc/Tejar/releases?per_page=20";
+    private static final String RELEASES_LIST_URL = "https://api.github.com/repos/AxiOm-Labs-Dev/Tejar/releases?per_page=20";
     /** Set from the About screen (AboutAppActivity) in the same "github_update" preferences. */
     private static final String KEY_BETA_CHANNEL = "beta_channel";
     // Tejar-<versionName>-<versionCode>-<arm64|armv7>-standalone.apk

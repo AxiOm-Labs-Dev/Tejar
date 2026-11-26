@@ -4,12 +4,12 @@
 Add your own server or any compatible subscription, and Telegram connects through it —
 no separate VPN app needed.
 
-Made by [AxiOm Labs](https://github.com/AxiOm-Labs-Inc). Based on the open-source
+Made by [AxiOm Labs](https://github.com/AxiOm-Labs-Dev). Based on the open-source
 [Telegram for Android](https://github.com/DrKLO/Telegram). Not affiliated with Telegram.
 
 ## Download
 
-Latest APK: [Releases](https://github.com/AxiOm-Labs-Inc/Tejar/releases/latest)
+Latest APK: [Releases](https://github.com/AxiOm-Labs-Dev/Tejar/releases/latest)
 (`arm64` for modern phones, `armv7` for older ones).
 
 ## Features
