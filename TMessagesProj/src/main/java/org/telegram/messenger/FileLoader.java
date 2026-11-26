@@ -385,6 +385,11 @@ public class FileLoader extends BaseController {
         });
     }
 
+    /** Tejar: a file upload is in progress. */
+    public boolean hasUploads() {
+        return !uploadOperationPaths.isEmpty() || !uploadOperationPathsEnc.isEmpty();
+    }
+
     public void onNetworkChanged(final boolean slow) {
         fileLoaderQueue.postRunnable(() -> {
             for (ConcurrentHashMap.Entry<String, FileUploadOperation> entry : uploadOperationPaths.entrySet()) {

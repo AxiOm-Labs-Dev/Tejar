@@ -406,9 +406,11 @@ public class ApplicationLoader extends Application {
             // Subscriptions that went stale while the app was closed are refreshed right away.
             com.telegram.vpncore.SubscriptionUpdater.INSTANCE.refreshStaleAsync(applicationContext);
 
+            VpnOutgoingKeeper outgoingKeeper = new VpnOutgoingKeeper(vpnRepo, vpnManager);
             ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
                 @Override
                 public void onBecameForeground() {
+                    outgoingKeeper.onForeground();
                     // Before the early returns: those only concern the tunnel, and a
                     // long-backgrounded app is exactly when the list is likely stale.
                     com.telegram.vpncore.SubscriptionUpdater.INSTANCE.refreshStaleAsync(applicationContext);
@@ -422,11 +424,9 @@ public class ApplicationLoader extends Application {
 
                 @Override
                 public void onBecameBackground() {
-                    if (isVpnBackgroundAllowed()) return;
-                    if (vpnManager.shouldPauseForEnergySaving()) {
-                        // Stops the tunnel (or aborts an in-progress connect) without clearing vpn_running.
-                        vpnManager.pauseProxy();
-                    }
+                    // Pauses the tunnel (without clearing vpn_running) once outgoing messages
+                    // and uploads are sent; at once if there are none.
+                    outgoingKeeper.onBackground();
                 }
             });
         } catch (Exception e) {

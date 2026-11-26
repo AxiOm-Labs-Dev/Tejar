@@ -7658,6 +7658,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
+    /** Tejar: anything still on its way out (sending, editing or uploading); UI thread. */
+    public boolean hasPendingOutgoing() {
+        return sendingMessages.size() > 0 || editingMessages.size() > 0 || uploadMessages.size() > 0;
+    }
+
     public boolean isSendingMessage(int mid) {
         return sendingMessages.indexOfKey(mid) >= 0 || editingMessages.indexOfKey(mid) >= 0;
     }
