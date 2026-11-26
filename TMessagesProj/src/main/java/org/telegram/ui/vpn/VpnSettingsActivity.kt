@@ -306,9 +306,6 @@ class VpnSettingsActivity : BaseFragment() {
             setOnCheckedChangeListener { _, isChecked ->
                 autoSelectEnabled = isChecked
                 repository.setAutoSelect(isChecked)
-                // Turning it on starts from a clean slate: no earlier manual choice keeps
-                // holding the tunnel in place.
-                if (isChecked) repository.setPinnedId(null)
                 val dotColor = if (isChecked) COLOR_GREEN else COLOR_GRAY
                 val bgColor = if (isChecked) COLOR_GREEN_BG else Theme.getColor(Theme.key_windowBackgroundGray)
                 (autoSelectDot.background as? GradientDrawable)?.setColor(dotColor)
@@ -705,6 +702,7 @@ class VpnSettingsActivity : BaseFragment() {
             return
         }
 
+        val pinnedId = repository.getPinnedId()
         configs.forEach { config ->
             val isActive = config.id == activeId
 
@@ -719,7 +717,8 @@ class VpnSettingsActivity : BaseFragment() {
 
             // Protocol badge
             val badge = TextView(ctx).apply {
-                text = config.protocolLabel.uppercase()
+                // "SHADOWSOCKS" alone would take a third of the row.
+                text = config.protocolLabel.uppercase().let { if (it == "SHADOWSOCKS") "SS" else it }
                 textSize = 9f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(if (isActive) COLOR_GREEN else COLOR_ACCENT)
@@ -744,6 +743,7 @@ class VpnSettingsActivity : BaseFragment() {
                 setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
                 textSize = 14f
                 maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
             info.addView(name)
 
@@ -752,6 +752,7 @@ class VpnSettingsActivity : BaseFragment() {
                 setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText))
                 textSize = 11f
                 maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
             info.addView(detail)
             card.addView(info)
@@ -798,11 +799,10 @@ class VpnSettingsActivity : BaseFragment() {
                     textSize = 12f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(COLOR_ACCENT)
-                    setPadding(dp(12), dp(6), dp(12), dp(6))
+                    setPadding(dp(8), dp(6), dp(6), dp(6))
                     setOnClickListener {
-                        // Picking a location by hand settles the question: auto-select keeps
-                        // this server instead of chasing the fastest, until it stops answering.
-                        pinManualChoice(config.id)
+                        // A one-off switch: auto-select may move on after the next measurement.
+                        // Use the pin button to keep a server.
                         repository.setActive(config.id)
                         repository.setVpnRunning(true)
                         manager.selectServer(config)
@@ -814,11 +814,37 @@ class VpnSettingsActivity : BaseFragment() {
                 card.addView(useBtn)
             }
 
+            // Pin: auto-select keeps this server for as long as it answers. Tap again to unpin.
+            val isPinned = config.id == pinnedId
+            card.addView(TextView(ctx).apply {
+                text = "\uD83D\uDCCC"
+                textSize = 14f
+                alpha = if (isPinned) 1f else 0.25f
+                if (isPinned) background = makeRoundRect(dp(8), COLOR_ACCENT_BG)
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                contentDescription = if (isPinned) "Unpin" else "Pin"
+                setOnClickListener {
+                    if (isPinned) {
+                        repository.setPinnedId(null)
+                        rebuildConfigsList()
+                        applyAutoSelect(ctx)
+                    } else {
+                        repository.setPinnedId(config.id)
+                        repository.setActive(config.id)
+                        repository.setVpnRunning(true)
+                        manager.selectServer(config)
+                        configs.clear()
+                        configs.addAll(repository.getAll())
+                        rebuildConfigsList()
+                    }
+                }
+            })
+
             val delBtn = TextView(ctx).apply {
                 text = "\u2715"
                 textSize = 16f
                 setTextColor(COLOR_RED)
-                setPadding(dp(10), dp(4), dp(4), dp(4))
+                setPadding(dp(8), dp(4), dp(2), dp(4))
                 setOnClickListener {
                     val wasActive = manager.getCurrentConfig()?.id == config.id
                     if (wasActive) {
@@ -1024,9 +1050,9 @@ class VpnSettingsActivity : BaseFragment() {
     }
 
     /**
-     * Remembers a server the user picked themselves.
+     * Pins a server added by pasting its link, as if its pin button had been tapped.
      *
-     * Auto-select holds this one instead of chasing the fastest, until it stops answering.
+     * Auto-select holds this one instead of chasing the fastest (see [applyAutoSelect]).
      * With the switch off there is nothing to hold back, so no pin is recorded.
      */
     private fun pinManualChoice(id: String) {
@@ -1036,9 +1062,10 @@ class VpnSettingsActivity : BaseFragment() {
     /**
      * Auto-select, applied to every batch of measurements.
      *
-     * A pinned server (one the user chose by hand) keeps the tunnel as long as it answers.
-     * When it stops answering — or when there is no pin — the fastest server that actually
-     * produced a measurement takes over. Servers with no result are never candidates: the
+     * A pinned server (the pin button on its card) keeps the tunnel as long as it answers.
+     * When it stops answering, the fastest server stands in and the pin stays: the tunnel
+     * goes back once the pinned one answers again. Without a pin the fastest server that
+     * actually produced a measurement takes over. Servers with no result are never candidates: the
      * core reports 0 for "no result", and treating that as a duration would hand the tunnel
      * to the one server that could not be reached at all.
      */
@@ -1046,21 +1073,28 @@ class VpnSettingsActivity : BaseFragment() {
         if (!autoSelectEnabled || !manager.isRunning()) return
 
         val pinnedId = repository.getPinnedId()
-        if (pinnedId != null) {
-            val stillListed = configs.any { it.id == pinnedId }
-            if (stillListed && !SingBoxLatency.isFailed(latency[pinnedId])) return
-            repository.setPinnedId(null)
+        val pinned = pinnedId?.let { id -> configs.firstOrNull { it.id == id } }
+        if (pinnedId != null && pinned == null) repository.setPinnedId(null)
+        if (pinned != null && !SingBoxLatency.isFailed(latency[pinned.id])) {
+            // Back to the pinned server once it answers again after a fallback.
+            if (manager.getCurrentConfig()?.id != pinned.id) switchTo(pinned)
+            return
         }
+        // No pin, or the pinned server is down: the pin stays, the fastest one stands in.
 
         val fastest = configs
             .filter { SingBoxLatency.isMeasured(latency[it.id]) }
             .minByOrNull { latency[it.id] ?: Int.MAX_VALUE } ?: return
         if (manager.getCurrentConfig()?.id == fastest.id) return
+        switchTo(fastest)
+    }
 
-        repository.setActive(fastest.id)
+    private fun switchTo(config: VpnConfig) {
+        repository.setActive(config.id)
         repository.setVpnRunning(true)
-        manager.selectServer(fastest)
-        toast("Switched to ${fastest.displayName} (${latency[fastest.id]}ms)")
+        manager.selectServer(config)
+        val ms = latency[config.id]?.takeIf { SingBoxLatency.isMeasured(it) }
+        toast("Switched to ${config.displayName}" + (ms?.let { " (${it}ms)" } ?: ""))
     }
 
     private fun rebuildSubscriptionsList(context: Context) {
